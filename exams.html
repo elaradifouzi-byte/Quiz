@@ -1574,6 +1574,9 @@
     #gate { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .gate-box { width: 100%; max-width: 380px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 18px; padding: 24px 20px; box-shadow: var(--shadow-md); text-align: center; }
     .gate-box h1 { font-size: 1.3rem; margin: 0 0 4px; }
+    .made-by { display: flex; align-items: center; gap: 10px; margin: 0 4px 8px; font-size: 0.78rem; line-height: 1.4; color: var(--text-muted); }
+    .made-by::before, .made-by::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .made-by b { color: var(--primary-text); }
     .gate-by { margin: 0 0 18px; font-size: 0.92rem; font-weight: 600; color: var(--primary-text); }
     #gate[hidden], .gate-ui [hidden] { display: none; }
     .gate-ui label { display: block; font-weight: 600; margin-bottom: 8px; }
@@ -1668,6 +1671,7 @@
   <main class="container">
     <!-- TAB 1: INTERACTIVE EXAM -->
     <section id="tab-exam" class="tab-panel active" role="tabpanel">
+      <p class="made-by"><span>أُنشئت من قبل <b>الدكتور فوزي العرادي</b></span></p>
       <div class="picker">
         <div class="picker-bar">
           <select id="filter-batch" class="select-input" aria-label="الدفعة"></select>
