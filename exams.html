@@ -1574,6 +1574,10 @@
     #gate { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .gate-box { width: 100%; max-width: 380px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 18px; padding: 24px 20px; box-shadow: var(--shadow-md); text-align: center; }
     .gate-box h1 { font-size: 1.3rem; margin: 0 0 4px; }
+    .settings-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 16px; border: 1.5px solid var(--primary); border-radius: 12px; background: var(--primary-soft); font-size: 1rem; }
+    .settings-btn::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .settings-btn[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(225deg); }
+    .settings-row { margin-bottom: 10px; }
     .made-by { display: flex; align-items: center; gap: 10px; margin: 0 4px 8px; font-size: 0.78rem; line-height: 1.4; color: var(--text-muted); }
     .made-by::before, .made-by::after { content: ""; flex: 1; height: 1px; background: var(--border); }
     .made-by b { color: var(--primary-text); }
