@@ -1552,8 +1552,8 @@
     .picker-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 44px; gap: 6px; padding: 8px; }
     .picker-bar .select-input { width: 100%; min-width: 0; font-size: 16px; min-height: 44px; padding: 6px 6px; text-overflow: ellipsis; }
     .picker-bar .icon-btn { width: 44px; height: 44px; }
-    .picker.open .picker-bar { display: none; }
-    .picker-body { display: none; padding: 12px; }
+    .picker.open #picker-toggle { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .picker-body { display: none; padding: 12px; border-top: 1px solid var(--border); }
     .picker.open .picker-body { display: block; }
     .picker-body h3 { margin: 14px 2px 7px; font-size: 0.9rem; }
     .picker-body h3:first-child { margin-top: 0; }
@@ -1563,9 +1563,7 @@
     .pill.on { background: var(--primary); border-color: var(--primary); color: #fff; }
     html[data-theme="dark"] .pill.on { color: #04221e; }
     .pill.on small { color: inherit; }
-    .pills-batch .pill, .pills-size .pill { flex: 1; padding: 6px 2px; text-align: center; }
-    .pills-topic { direction: ltr; gap: 5px; }
-    .pills-topic .pill { font-size: 0.8rem; min-height: 38px; padding: 5px 9px; }
+    .pills-size .pill { flex: 1; padding: 6px 2px; text-align: center; }
     .picker-extra { margin-top: 14px; border-top: 1px solid var(--border); }
     .picker-extra .opts-row { padding: 5px 2px; }
     .picker-go { width: 100%; min-height: 48px; font-size: 1rem; margin-top: 8px; }
@@ -1599,13 +1597,9 @@
         <div class="picker-bar">
           <select id="filter-batch" class="select-input" aria-label="الدفعة"></select>
           <select id="filter-topic" class="select-input" aria-label="الشابتر"></select>
-          <button type="button" class="btn icon-btn" id="picker-toggle" aria-label="عرض كل الشباتر والإعدادات" aria-controls="picker-body">☰</button>
+          <button type="button" class="btn icon-btn" id="picker-toggle" aria-label="الإعدادات" aria-expanded="false" aria-controls="picker-body">☰</button>
         </div>
         <div class="picker-body" id="picker-body">
-          <h3>الدفعة</h3>
-          <div class="pills pills-batch" id="pills-batch"></div>
-          <h3>الشابتر</h3>
-          <div class="pills pills-topic" id="pills-topic"></div>
           <h3 class="only-list">عدد الأسئلة في الصفحة</h3>
           <div class="pills pills-size only-list" id="pills-size"></div>
           <div class="picker-extra">
@@ -1853,7 +1847,7 @@
 
       let state = loadState();
       if (state.activeTab === "sheets") state.activeTab = "exam"; // tab removed from the interface
-      let pickerOpen = true; // chapters & batches are shown first on every visit
+      let pickerOpen = false; // settings panel under the batch/chapter bar
       let timerInterval = null;
       let timerRunning = false;
       let modalConfirmCb = null;
@@ -2387,24 +2381,11 @@
       function renderPicker() {
         const pill = (kind, value, label, on, extra) => '<button type="button" class="pill' + (on ? " on" : "") + '" data-pick="' + kind +
           '" data-value="' + escHtml(value) + '" aria-pressed="' + on + '">' + label + (extra ? " <small>" + extra + "</small>" : "") + "</button>";
-        const retry = !!state.retryMode;
-
-        document.getElementById("pills-batch").innerHTML = pill("batch", "all", "الكل", !retry && state.batchFilter === "all") +
-          EXAM_DATA.batches.map((b) => pill("batch", b.id, escHtml(b.shortLabel), !retry && state.batchFilter === b.id)).join("");
-
-        const inBatch = ALL_QUESTIONS.filter((q) => state.batchFilter === "all" || q.batchId === state.batchFilter);
-        const counts = new Map();
-        inBatch.forEach((q) => counts.set(q.topic, (counts.get(q.topic) || 0) + 1));
-        document.getElementById("pills-topic").innerHTML =
-          pill("topic", "all", "كل الشباتر", !retry && state.topicFilter === "all", inBatch.length) +
-          TOPIC_ORDER.filter((t) => counts.has(t)).map((t) =>
-            pill("topic", t, "<bdi>" + escHtml(t) + "</bdi>", !retry && state.topicFilter === t, counts.get(t))).join("");
-
         document.getElementById("pills-size").innerHTML = [10, 20, 30, 60, 100, 0].map((n) =>
           pill("size", n, n || "الكل", state.pageSize === n)).join("");
         document.querySelectorAll(".only-list").forEach((el) => { el.style.display = state.view === "sheet" ? "" : "none"; });
 
-        document.getElementById("picker-go").textContent = "ابدأ (" + filteredExamList.length + " سؤال)";
+        document.getElementById("picker-go").textContent = "عرض الأسئلة (" + filteredExamList.length + ")";
         document.getElementById("picker").classList.toggle("open", pickerOpen);
         document.getElementById("picker-toggle").setAttribute("aria-expanded", pickerOpen ? "true" : "false");
       }
@@ -2901,7 +2882,7 @@
         const btn = e.target.closest(".tab-btn");
         if (!btn) return;
         if (btn.dataset.tab === "exam" && state.activeTab === "exam") {
-          setPicker(true);
+          setPicker(false);
           return;
         }
         state.activeTab = btn.dataset.tab;
@@ -2969,19 +2950,9 @@
       document.getElementById("picker-body").addEventListener("click", (e) => {
         const btn = e.target.closest("[data-pick]");
         if (!btn) return;
-        const kind = btn.dataset.pick;
-        if (kind !== "size") {
-          state.retryMode = null;
-          state.scopeFilter = "all";
-          scopeSnapshot = null;
-          document.getElementById("filter-scope").value = "all";
-        }
-        // choosing a chapter goes straight to its questions
-        if (kind === "topic") pickerOpen = false;
-        const sel = document.getElementById(kind === "size" ? "page-size" : "filter-" + kind);
+        const sel = document.getElementById("page-size");
         sel.value = btn.dataset.value;
         sel.dispatchEvent(new Event("change"));
-        if (kind === "topic") window.scrollTo({ top: 0, behavior: "instant" });
       });
       document.getElementById("page-size").addEventListener("change", (e) => {
         const start = state.page * state.pageSize;
