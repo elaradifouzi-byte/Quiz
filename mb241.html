@@ -1549,9 +1549,9 @@
     .switch:checked::before { transform: translateX(-20px); }
     .switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     .picker { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 10px; box-shadow: var(--shadow-sm); }
-    .picker-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 44px; gap: 6px; padding: 8px; }
+    .picker-bar { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) 42px 42px; gap: 6px; padding: 8px; }
     .picker-bar .select-input { width: 100%; min-width: 0; font-size: 16px; min-height: 44px; padding: 6px 6px; text-overflow: ellipsis; }
-    .picker-bar .icon-btn { width: 44px; height: 44px; }
+    .picker-bar .icon-btn { width: 42px; height: 44px; }
     .picker.open #picker-toggle { background: var(--primary); border-color: var(--primary); color: #fff; }
     .picker-body { display: none; padding: 12px; border-top: 1px solid var(--border); }
     .picker.open .picker-body { display: block; }
@@ -1597,6 +1597,7 @@
         <div class="picker-bar">
           <select id="filter-batch" class="select-input" aria-label="الدفعة"></select>
           <select id="filter-topic" class="select-input" aria-label="الشابتر"></select>
+          <button type="button" class="btn icon-btn" id="btn-theme" aria-label="الوضع الليلي"></button>
           <button type="button" class="btn icon-btn" id="picker-toggle" aria-label="الإعدادات" aria-expanded="false" aria-controls="picker-body">☰</button>
         </div>
         <div class="picker-body" id="picker-body">
@@ -1604,7 +1605,6 @@
           <div class="pills pills-size only-list" id="pills-size"></div>
           <div class="picker-extra">
             <label class="opts-row"><span>وضع الامتحان<small>الإجابات مخفية حتى التسليم</small></span><input type="checkbox" class="switch" id="mode-switch" /></label>
-            <label class="opts-row"><span>الوضع الليلي</span><input type="checkbox" class="switch" id="btn-theme" /></label>
             <div class="opts-row"><span>طريقة العرض</span><div class="seg-group">
               <button type="button" class="seg-btn active" id="view-sheet">قائمة</button>
               <button type="button" class="seg-btn" id="view-card">سؤال سؤال</button>
@@ -1988,7 +1988,11 @@
       /* ====== Theme ====== */
       function applyTheme() {
         document.documentElement.setAttribute("data-theme", state.theme);
-        document.getElementById("btn-theme").checked = state.theme === "dark";
+        const dark = state.theme === "dark";
+        const btn = document.getElementById("btn-theme");
+        btn.setAttribute("aria-pressed", dark ? "true" : "false");
+        btn.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="' + (dark ? "currentColor" : "none") +
+          '" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z"/></svg>';
       }
 
       /* ====== Populate Dropdowns ====== */
@@ -2893,7 +2897,7 @@
       });
 
       // Theme
-      document.getElementById("btn-theme").addEventListener("change", () => {
+      document.getElementById("btn-theme").addEventListener("click", () => {
         state.theme = state.theme === "dark" ? "light" : "dark";
         saveState();
         applyTheme();
