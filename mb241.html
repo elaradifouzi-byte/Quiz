@@ -1552,6 +1552,8 @@
     .picker-bar { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) 42px 42px; gap: 6px; padding: 8px; }
     .picker-bar .select-input { width: 100%; min-width: 0; font-size: 16px; min-height: 44px; padding: 6px 6px; text-overflow: ellipsis; }
     .picker-bar .icon-btn { width: 42px; height: 44px; }
+    #btn-theme { font-size: 1.2rem; }
+    #btn-theme[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
     .picker.open #picker-toggle { background: var(--primary); border-color: var(--primary); color: #fff; }
     .picker-body { display: none; padding: 12px; border-top: 1px solid var(--border); }
     .picker.open .picker-body { display: block; }
@@ -1597,7 +1599,7 @@
         <div class="picker-bar">
           <select id="filter-batch" class="select-input" aria-label="الدفعة"></select>
           <select id="filter-topic" class="select-input" aria-label="الشابتر"></select>
-          <button type="button" class="btn icon-btn" id="btn-theme" aria-label="الوضع الليلي"></button>
+          <button type="button" class="btn icon-btn" id="btn-theme" aria-label="الوضع الليلي">🌙</button>
           <button type="button" class="btn icon-btn" id="picker-toggle" aria-label="الإعدادات" aria-expanded="false" aria-controls="picker-body">☰</button>
         </div>
         <div class="picker-body" id="picker-body">
@@ -1991,8 +1993,6 @@
         const dark = state.theme === "dark";
         const btn = document.getElementById("btn-theme");
         btn.setAttribute("aria-pressed", dark ? "true" : "false");
-        btn.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="' + (dark ? "currentColor" : "none") +
-          '" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z"/></svg>';
       }
 
       /* ====== Populate Dropdowns ====== */
