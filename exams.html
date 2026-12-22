@@ -1677,7 +1677,7 @@
       <p class="made-by"><span>أُنشئت من قبل <b>الدكتور فوزي العرادي</b></span></p>
       <div class="picker">
         <div class="picker-bar">
-          <select id="filter-batch" class="select-input" aria-label="الدفعة"></select>
+          <select id="filter-batch" class="select-input" aria-label="تصفية"></select>
           <select id="filter-topic" class="select-input" aria-label="الشابتر"></select>
           <button type="button" class="btn icon-btn" id="btn-theme" aria-label="الوضع الليلي">🌙</button>
         </div>
@@ -1768,7 +1768,7 @@
         </div>
         <div class="toolbar-row">
           <div class="filter-group">
-            <select id="sheet-filter-batch" class="select-input" aria-label="تصفية الشيتات حسب الدفعة"></select>
+            <select id="sheet-filter-batch" class="select-input" aria-label="تصفية الشيتات"></select>
             <select id="sheet-filter-topic" class="select-input" aria-label="تصفية الشيتات حسب الموضوع"></select>
           </div>
         </div>
@@ -1847,7 +1847,9 @@
       "use strict";
 
       /* ====== Build Flat Index ====== */
-      const W = { allBatches: "كل الدفعات", allTopics: "كل الشباتر", batch: "الدفعة", topic: "الموضوع", anyBatch: "دفعة", anyTopic: "موضوع", ...EXAM_DATA.words };
+      const BY_BATCH = EXAM_DATA.batches.some((b) => /دفع|batch/i.test(b.label || ""));
+      const W = { ...(BY_BATCH ? { allBatches: "كل الدفعات", allTopics: "كل الشباتر", batch: "الدفعة", topic: "الموضوع", anyBatch: "دفعة", anyTopic: "موضوع" }
+        : { allBatches: "كل الشباتر", allTopics: "كل الأقسام", batch: "الشابتر", topic: "القسم", anyBatch: "شابتر", anyTopic: "قسم" }), ...EXAM_DATA.words };
       const ALL_QUESTIONS = [];
       const Q_BY_ID = new Map();
       const BATCH_BY_ID = new Map();
