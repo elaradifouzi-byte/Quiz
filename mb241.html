@@ -1553,7 +1553,7 @@
     .picker-bar .select-input { width: 100%; min-width: 0; font-size: 16px; min-height: 44px; padding: 6px 6px; text-overflow: ellipsis; }
     .picker-bar .icon-btn { width: 42px; height: 44px; }
     #btn-theme { font-size: 1.2rem; }
-    #btn-theme[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
+    #btn-theme:hover:not(:disabled) { background: var(--bg-elevated); border-color: var(--border-strong); }
     .picker.open #picker-toggle { background: var(--primary); border-color: var(--primary); color: #fff; }
     .picker-body { display: none; padding: 12px; border-top: 1px solid var(--border); }
     .picker.open .picker-body { display: block; }
