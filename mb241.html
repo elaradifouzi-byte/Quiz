@@ -1532,7 +1532,7 @@
     .exam-layout { grid-template-columns: 1fr; }
     .nav-panel { position: static; }
     .nav-grid { max-height: 220px; }
-    #exam-status-bar { margin-bottom: 10px; }
+    #exam-status-bar { margin-bottom: 4px; }
     .exam-bar { display: none; align-items: center; gap: 8px; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 0.86rem; font-weight: 600; }
     .exam-bar.visible { display: flex; }
     .exam-bar span { flex: 1; }
@@ -1549,14 +1549,16 @@
     .switch:checked::before { transform: translateX(-20px); }
     .switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     .picker { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 10px; box-shadow: var(--shadow-sm); }
-    .picker-bar { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) 42px 42px; gap: 6px; padding: 8px; }
+    .picker-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 44px; gap: 6px; padding: 8px; }
     .picker-bar .select-input { width: 100%; min-width: 0; font-size: 16px; min-height: 44px; padding: 6px 6px; text-overflow: ellipsis; }
-    .picker-bar .icon-btn { width: 42px; height: 44px; }
+    .picker-bar .icon-btn { width: 44px; height: 44px; }
     #btn-theme { font-size: 1.2rem; }
     #btn-theme:hover:not(:disabled) { background: var(--bg-elevated); border-color: var(--border-strong); }
-    .picker.open #picker-toggle { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .picker-body { display: none; padding: 12px; border-top: 1px solid var(--border); }
-    .picker.open .picker-body { display: block; }
+    .settings-row { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 6px; }
+    .settings-row .list-range { margin: 0 4px; }
+    .settings-btn { appearance: none; border: 0; background: transparent; color: var(--primary-text); font: inherit; font-size: 0.86rem; font-weight: 700; min-height: 40px; padding: 4px 8px; cursor: pointer; }
+    .picker-body { display: none; padding: 12px; margin-bottom: 12px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; }
+    .settings.open .picker-body { display: block; }
     .picker-body h3 { margin: 14px 2px 7px; font-size: 0.9rem; }
     .picker-body h3:first-child { margin-top: 0; }
     .pills { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1595,12 +1597,25 @@
   <main class="container">
     <!-- TAB 1: INTERACTIVE EXAM -->
     <section id="tab-exam" class="tab-panel active" role="tabpanel">
-      <div class="picker" id="picker">
+      <div class="picker">
         <div class="picker-bar">
           <select id="filter-batch" class="select-input" aria-label="الدفعة"></select>
           <select id="filter-topic" class="select-input" aria-label="الشابتر"></select>
           <button type="button" class="btn icon-btn" id="btn-theme" aria-label="الوضع الليلي">🌙</button>
-          <button type="button" class="btn icon-btn" id="picker-toggle" aria-label="الإعدادات" aria-expanded="false" aria-controls="picker-body">☰</button>
+        </div>
+      </div>
+
+      <!-- State holders driven by the pills above -->
+      <div hidden>
+        <select id="filter-scope"><option value="all"></option><option value="unanswered"></option><option value="correct"></option><option value="wrong"></option><option value="flagged"></option><option value="alerts"></option></select>
+        <select id="page-size"><option value="10"></option><option value="20"></option><option value="30"></option><option value="60"></option><option value="100"></option><option value="0"></option></select>
+      </div>
+
+      <div id="exam-status-bar"></div>
+      <div class="settings" id="picker">
+        <div class="settings-row">
+          <span class="list-range" id="list-range"></span>
+          <button type="button" class="settings-btn" id="picker-toggle" aria-expanded="false" aria-controls="picker-body">⚙️ الإعدادات</button>
         </div>
         <div class="picker-body" id="picker-body">
           <h3 class="only-list">عدد الأسئلة في الصفحة</h3>
@@ -1621,14 +1636,6 @@
           <button type="button" class="btn btn-primary picker-go" id="picker-go"></button>
         </div>
       </div>
-
-      <!-- State holders driven by the pills above -->
-      <div hidden>
-        <select id="filter-scope"><option value="all"></option><option value="unanswered"></option><option value="correct"></option><option value="wrong"></option><option value="flagged"></option><option value="alerts"></option></select>
-        <select id="page-size"><option value="10"></option><option value="20"></option><option value="30"></option><option value="60"></option><option value="100"></option><option value="0"></option></select>
-      </div>
-
-      <div id="exam-status-bar"></div>
       <div class="exam-bar" id="exam-bar">
         <span>وضع الامتحان: الإجابات مخفية</span>
         <button type="button" class="btn btn-primary btn-sm" id="btn-submit-exam">تسليم</button>
@@ -1993,6 +2000,7 @@
         const dark = state.theme === "dark";
         const btn = document.getElementById("btn-theme");
         btn.setAttribute("aria-pressed", dark ? "true" : "false");
+        btn.textContent = dark ? "☀️" : "🌙";
       }
 
       /* ====== Populate Dropdowns ====== */
@@ -2307,6 +2315,7 @@
           retryBanner.classList.remove("visible");
         }
 
+        document.getElementById("list-range").textContent = "";
         const cardWrap = document.getElementById("exam-card-wrap");
         const sheetWrap = document.getElementById("exam-sheet-wrap");
 
@@ -2477,8 +2486,8 @@
         const pageOpts = Array.from({ length: pages }, (_, i) =>
           '<option value="' + i + '"' + (i === state.page ? " selected" : "") + ">صفحة " + (i + 1) + " من " + pages + "</option>").join("");
 
+        document.getElementById("list-range").textContent = (state.batchFilter !== "all" && !state.retryMode ? (BATCH_BY_ID.get(state.batchFilter).label) + " · " : "") + "الأسئلة " + (start + 1) + " – " + (start + items.length) + " من " + total;
         container.innerHTML =
-          '<div class="list-range">' + (state.batchFilter !== "all" && !state.retryMode ? escHtml(BATCH_BY_ID.get(state.batchFilter).label) + " · " : "") + "الأسئلة " + (start + 1) + " – " + (start + items.length) + " من " + total + "</div>" +
           '<div class="q-list">' + items.map((q) => questionCardHtml(q, "", false)).join("") + "</div>" +
           (pages > 1
             ? '<nav class="pager" aria-label="التنقل بين الصفحات">' +
