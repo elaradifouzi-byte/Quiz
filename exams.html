@@ -1951,6 +1951,7 @@
         uiVersion: 2,
         answers: {},              // { [qId]: "a" }
         flags: {},                // { [qId]: true }
+        other: null,              // answers of the mode that is not open
         examSubmitted: false,
         timerSeconds: 0,
         batchFilter: "all",
@@ -1969,6 +1970,17 @@
           const raw = STORE.load();
           if (!raw) return { ...DEFAULT_STATE };
           const parsed = JSON.parse(raw);
+          if (!parsed.other) {
+            // Saved before the two modes were separated: those answers came from practice
+            const old = parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {};
+            if (parsed.mode === "exam") {
+              parsed.other = { ...old };
+              if (!parsed.examSubmitted) parsed.answers = {};
+            } else {
+              parsed.other = {};
+              parsed.examSubmitted = false;
+            }
+          }
           return {
             ...DEFAULT_STATE,
             ...parsed,
@@ -2236,8 +2248,16 @@
         if (allBatches) window.scrollTo({ top: 0, behavior: "instant" });
       }
 
-      function setMode(mode) {
+      // Practice and exam keep their own answers. state.other holds those of the mode that is not open
+      function useMode(mode) {
+        if (state.mode === mode) return;
+        [state.answers, state.other] = [state.other || {}, state.answers];
         state.mode = mode;
+        state.retryMode = null;
+      }
+
+      function setMode(mode) {
+        useMode(mode);
         scopeSnapshot = null;
         if (state.scopeFilter === "wrong" || state.scopeFilter === "correct") state.scopeFilter = "all";
         document.getElementById("filter-scope").value = state.scopeFilter;
@@ -3016,6 +3036,7 @@
           "btn-danger",
           () => {
             stopTimer();
+            useMode("exam");
             state.answers = {};
             scopeSnapshot = null;
             state.scopeFilter = "all";
@@ -3024,7 +3045,6 @@
             state.examSubmitted = false;
             state.timerSeconds = 0;
             state.retryMode = null;
-            state.mode = "exam";
             state.activeTab = "exam";
             saveState();
             renderTimer();
@@ -3043,9 +3063,9 @@
           showToast(type === "wrong" ? "لا توجد أسئلة خاطئة حالياً" : "لا توجد أسئلة معلّمة حالياً");
           return;
         }
+        useMode("practice");
         ids.forEach((id) => { delete state.answers[id]; });
         state.retryMode = { type, ids };
-        state.mode = "practice";
         state.view = "sheet";
         state.page = 0;
         state.currentQId = ids[0];
@@ -3255,6 +3275,7 @@
           () => {
             stopTimer();
             state.answers = {};
+            state.other = {};
             scopeSnapshot = null;
             state.scopeFilter = "all";
             state.page = 0;
