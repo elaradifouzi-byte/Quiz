@@ -2340,15 +2340,15 @@
         const q = Q_BY_ID.get(qId);
         if (!q) return;
 
-        // A chosen answer is locked until the student clears it with the ↺ button
-        if (state.answers[qId] || (state.mode === "exam" && state.examSubmitted)) return;
+        // Exam: answers can be changed until the paper is handed in. Practice: locked until cleared with the ↺ button
+        if (state.mode === "exam" ? state.examSubmitted : state.answers[qId]) return;
         state.answers[qId] = optKey;
         saveState();
         renderExamTab();
       }
 
       function clearQuestionAnswer(qId) {
-        if (state.mode === "exam" && state.examSubmitted) return;
+        if (state.mode === "exam") return;
         delete state.answers[qId];
         saveState();
         renderExamTab();
@@ -2515,7 +2515,7 @@
           }
 
           return '<button type="button" class="' + cls + '" data-opt-q="' + escHtml(q.id) + '" data-opt-k="' + escHtml(k) + '"' +
-            (chosen || left ? " disabled" : "") + ">" +
+            (revealed ? " disabled" : "") + ">" +
             '<span class="opt-key">' + escHtml(k) + "</span>" +
             '<span class="opt-text">' + escHtml(q.options[k]) + "</span>" +
             (statusTag ? '<span class="opt-status-tag rtl-box">' + escHtml(statusTag) + "</span>" : "") +
@@ -2532,7 +2532,7 @@
               alertBadge +
             "</div>" +
             '<div class="q-tools">' +
-              '<button type="button" class="btn btn-sm btn-ghost" aria-label="مسح الاختيار" title="مسح الاختيار" data-clear-q="' + escHtml(q.id) + '"' + (chosen && !(state.mode === "exam" && state.examSubmitted) ? "" : ' style="visibility:hidden"') + '>↺<span class="desk-only"> مسح الاختيار</span></button>' +
+              (state.mode === "exam" ? "" : '<button type="button" class="btn btn-sm btn-ghost" aria-label="مسح الاختيار" title="مسح الاختيار" data-clear-q="' + escHtml(q.id) + '"' + (chosen ? "" : ' style="visibility:hidden"') + '>↺<span class="desk-only"> مسح الاختيار</span></button>') +
               '<button type="button" class="btn btn-sm btn-warning ' + (flagged ? "active" : "") + '" data-flag-q="' + escHtml(q.id) + '" aria-label="تعليم للمراجعة">' +
                 (flagged ? "🚩" : "⚑") + '<span class="desk-only">' + (flagged ? " معلّم للمراجعة" : " تعليم للمراجعة") + "</span>" +
               "</button>" +
