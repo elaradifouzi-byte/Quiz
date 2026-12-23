@@ -1582,6 +1582,12 @@
     .nav-cell.answered { background: #0369a1; border-color: #0369a1; color: #fff; }
     .nav-cell.correct { background: #15803d; border-color: #15803d; color: #fff; }
     .nav-cell.wrong { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .nav-cell.left { background: var(--danger-bg); border: 2px solid var(--danger); color: var(--danger); }
+    .legend-dot.l-left i { background: var(--danger-bg); border: 2px solid var(--danger); }
+    .question-card.left { background: var(--danger-bg); border: 2px solid var(--danger); }
+    .badge-left { background: var(--danger); border-color: var(--danger); color: #fff; }
+    html[data-theme="dark"] .badge-left { color: #450a0a; }
+    .opt-btn:disabled { cursor: default; }
     .nav-cell.current { outline: 3px solid #38bdf8; outline-offset: 0; }
     .nav-cell.flagged::after { width: 11px; height: 11px; top: -2px; left: -2px; background: #fbbf24; border: 2px solid var(--bg-elevated); }
     .legend-dot.l-cur i { border-color: #38bdf8; box-shadow: inset 0 0 0 2px #38bdf8; }
@@ -2314,25 +2320,16 @@
         const q = Q_BY_ID.get(qId);
         if (!q) return;
 
-        if (state.mode === "exam") {
-          if (state.examSubmitted) return; // Locked after submission until new attempt
-          if (state.answers[qId] === optKey) {
-            delete state.answers[qId];
-          } else {
-            state.answers[qId] = optKey;
-          }
-        } else {
-          state.answers[qId] = optKey;
-        }
+        // The first answer is final. Only a retry, a new attempt or a full reset opens the question again
+        if (state.answers[qId] || (state.mode === "exam" && state.examSubmitted)) return;
+        state.answers[qId] = optKey;
         saveState();
         renderExamTab();
       }
 
-      function clearQuestionAnswer(qId) {
-        if (state.mode === "exam" && state.examSubmitted) return;
-        delete state.answers[qId];
-        saveState();
-        renderExamTab();
+      // Left without an answer when the paper was handed in
+      function isLeft(qId) {
+        return state.mode === "exam" && state.examSubmitted && !state.answers[qId];
       }
 
       function toggleFlag(qId) {
@@ -2450,10 +2447,13 @@
         if (state.view === "card") {
           cardWrap.style.display = "grid";
           sheetWrap.style.display = "none";
+          sheetWrap.innerHTML = ""; // a question must be in the page once only
           renderCardView();
         } else {
           cardWrap.style.display = "none";
           sheetWrap.style.display = "block";
+          document.getElementById("exam-card-main").innerHTML = "";
+          document.getElementById("exam-nav-grid").innerHTML = "";
           renderInteractiveSheetView();
         }
       }
@@ -2462,6 +2462,7 @@
         const chosen = state.answers[q.id];
         const revealed = isRevealed(q.id);
         const flagged = !!state.flags[q.id];
+        const left = isLeft(q.id);
 
         const alertBadge = (q.alert && revealed)
           ? '<span class="badge badge-alert">⚠️ تنبيه في الملف</span>'
@@ -2487,25 +2488,23 @@
           }
 
           return '<button type="button" class="' + cls + '" data-opt-q="' + escHtml(q.id) + '" data-opt-k="' + escHtml(k) + '"' +
-            (state.mode === "exam" && state.examSubmitted ? " disabled" : "") + ">" +
+            (chosen || left ? " disabled" : "") + ">" +
             '<span class="opt-key">' + escHtml(k) + "</span>" +
             '<span class="opt-text">' + escHtml(q.options[k]) + "</span>" +
             (statusTag ? '<span class="opt-status-tag rtl-box">' + escHtml(statusTag) + "</span>" : "") +
             "</button>";
         }).join("");
 
-        const showResetSingle = (state.mode === "practice" && !!chosen) || (state.mode === "exam" && !state.examSubmitted && !!chosen);
-
-        return '<article class="question-card" id="q-' + escHtml(q.id) + '">' +
+        return '<article class="question-card' + (left ? " left" : "") + '" id="q-' + escHtml(q.id) + '">' +
           '<div class="q-header">' +
             '<div class="q-badges">' +
               '<span class="badge badge-batch">' + escHtml(q.batchLabel) + "</span>" +
               '<span class="badge">سؤال #' + q.num + "</span>" +
               '<span class="badge badge-topic ltr-box">' + escHtml(q.topic) + "</span>" +
+              (left ? '<span class="badge badge-left">لم تُجب عنه</span>' : "") +
               alertBadge +
             "</div>" +
             '<div class="q-tools">' +
-              '<button type="button" class="btn btn-sm btn-ghost" aria-label="مسح الاختيار" title="مسح الاختيار" data-clear-q="' + escHtml(q.id) + '"' + (showResetSingle ? "" : ' style="visibility:hidden"') + '>↺<span class="desk-only"> مسح الاختيار</span></button>' +
               '<button type="button" class="btn btn-sm btn-warning ' + (flagged ? "active" : "") + '" data-flag-q="' + escHtml(q.id) + '" aria-label="تعليم للمراجعة">' +
                 (flagged ? "🚩" : "⚑") + '<span class="desk-only">' + (flagged ? " معلّم للمراجعة" : " تعليم للمراجعة") + "</span>" +
               "</button>" +
@@ -2540,9 +2539,9 @@
       // One cell per question, coloured by its state. Numbers restart in every batch, so each batch gets a heading
       function cellState(item) {
         const a = state.answers[item.id];
-        return !a ? "" : isRevealed(item.id) ? (isCorrectAnswer(item, a) ? "correct" : "wrong") : "answered";
+        return !a ? (isLeft(item.id) ? "left" : "") : isRevealed(item.id) ? (isCorrectAnswer(item, a) ? "correct" : "wrong") : "answered";
       }
-      const STATE_WORD = { "": "لم يُحل", correct: "صحيح", wrong: "خطأ", answered: "محلول" };
+      const STATE_WORD = { "": "لم يُحل", left: "متروك", correct: "صحيح", wrong: "خطأ", answered: "محلول" };
       function mapCellsHtml(currentId) {
         const groups = new Map();
         filteredExamList.forEach((item) => {
@@ -2562,12 +2561,12 @@
         // The question the student is reading: the first card still on screen under the tabs
         const top = document.querySelector(".main-tabs").getBoundingClientRect().bottom + 60;
         const card = Array.from(document.querySelectorAll("#exam-sheet-wrap .question-card")).find((c) => c.getBoundingClientRect().bottom > top);
-        const n = { "": 0, correct: 0, wrong: 0, answered: 0 };
+        const n = { "": 0, left: 0, correct: 0, wrong: 0, answered: 0 };
         filteredExamList.forEach((item) => { n[cellState(item)]++; });
         const dot = (cls, label, count) => '<span class="legend-dot ' + cls + '"><i></i> ' + label + (count === undefined ? "" : " <b>" + count + "</b>") + "</span>";
         document.getElementById("map-legend").innerHTML =
           (canShowResults() ? dot("l-ok", "صحيح", n.correct) + dot("l-bad", "خطأ", n.wrong) : dot("l-ans", "محلول", n.answered)) +
-          dot("", "لم يُحل", n[""]) + dot("l-flag", "معلّم", filteredExamList.filter((item) => state.flags[item.id]).length) + dot("l-cur", "الحالي");
+          (state.mode === "exam" && state.examSubmitted ? dot("l-left", "متروك", n.left) : dot("", "لم يُحل", n[""])) + dot("l-flag", "معلّم", filteredExamList.filter((item) => state.flags[item.id]).length) + dot("l-cur", "الحالي");
         const body = document.getElementById("map-body");
         body.innerHTML = mapCellsHtml(card ? card.id.slice(2) : "");
         document.getElementById("map-sheet").hidden = false;
@@ -3289,11 +3288,6 @@
         const flagBtn = e.target.closest("[data-flag-q]");
         if (flagBtn) {
           toggleFlag(flagBtn.dataset.flagQ);
-          return;
-        }
-        const clearBtn = e.target.closest("[data-clear-q]");
-        if (clearBtn) {
-          clearQuestionAnswer(clearBtn.dataset.clearQ);
           return;
         }
         const navBtn = e.target.closest("[data-nav-q]");
