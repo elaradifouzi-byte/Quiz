@@ -2320,9 +2320,16 @@
         const q = Q_BY_ID.get(qId);
         if (!q) return;
 
-        // The first answer is final. Only a retry, a new attempt or a full reset opens the question again
+        // A chosen answer is locked until the student clears it with the ↺ button
         if (state.answers[qId] || (state.mode === "exam" && state.examSubmitted)) return;
         state.answers[qId] = optKey;
+        saveState();
+        renderExamTab();
+      }
+
+      function clearQuestionAnswer(qId) {
+        if (state.mode === "exam" && state.examSubmitted) return;
+        delete state.answers[qId];
         saveState();
         renderExamTab();
       }
@@ -2505,6 +2512,7 @@
               alertBadge +
             "</div>" +
             '<div class="q-tools">' +
+              '<button type="button" class="btn btn-sm btn-ghost" aria-label="مسح الاختيار" title="مسح الاختيار" data-clear-q="' + escHtml(q.id) + '"' + (chosen && !(state.mode === "exam" && state.examSubmitted) ? "" : ' style="visibility:hidden"') + '>↺<span class="desk-only"> مسح الاختيار</span></button>' +
               '<button type="button" class="btn btn-sm btn-warning ' + (flagged ? "active" : "") + '" data-flag-q="' + escHtml(q.id) + '" aria-label="تعليم للمراجعة">' +
                 (flagged ? "🚩" : "⚑") + '<span class="desk-only">' + (flagged ? " معلّم للمراجعة" : " تعليم للمراجعة") + "</span>" +
               "</button>" +
@@ -3288,6 +3296,11 @@
         const flagBtn = e.target.closest("[data-flag-q]");
         if (flagBtn) {
           toggleFlag(flagBtn.dataset.flagQ);
+          return;
+        }
+        const clearBtn = e.target.closest("[data-clear-q]");
+        if (clearBtn) {
+          clearQuestionAnswer(clearBtn.dataset.clearQ);
           return;
         }
         const navBtn = e.target.closest("[data-nav-q]");
