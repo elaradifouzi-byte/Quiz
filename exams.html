@@ -2002,6 +2002,9 @@
       }
 
       let state = loadState();
+      // The first answer to each question, for the admin's statistics: it stays when an answer is cleared to try again
+      if (!state.first) state.first = { ...(state.mode === "exam" && state.examSubmitted ? state.answers : {}), ...(state.mode === "practice" ? state.answers : state.other) };
+      const keepFirst = (id, k) => { if (!state.first[id]) state.first[id] = k; };
       if (state.activeTab === "sheets") state.activeTab = "exam"; // tab removed from the interface
       if (state.activeTab === "exams") state.activeTab = "exam";
       if (THEME) state.theme = THEME;
@@ -2349,6 +2352,7 @@
         // Exam: answers can be changed until the paper is handed in. Practice: locked until cleared with the ↺ button
         if (state.mode === "exam" ? state.examSubmitted : state.answers[qId]) return;
         state.answers[qId] = optKey;
+        if (state.mode === "practice") keepFirst(qId, optKey);
         saveState();
         renderExamTab();
       }
@@ -3026,6 +3030,7 @@
           () => {
             stopTimer();
             state.examSubmitted = true;
+            Object.keys(state.answers).forEach((id) => keepFirst(id, state.answers[id]));
             saveState();
             renderExamTab();
             renderResultsTab();
@@ -3282,6 +3287,7 @@
             stopTimer();
             state.answers = {};
             state.other = {};
+            state.first = {};
             scopeSnapshot = null;
             state.scopeFilter = "all";
             state.page = 0;
